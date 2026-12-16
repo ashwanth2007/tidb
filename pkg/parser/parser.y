@@ -7168,10 +7168,14 @@ BRIEOption:
 			yylex.AppendError(err)
 			return 1
 		}
-		// TODO: check overflow?
+		ago := $3.(uint64)
+		if ago > (^uint64(0))/uint64(unit) {
+			yylex.AppendError(ErrDataOutOfRange.GenWithStackByArgs("BIGINT UNSIGNED", "SNAPSHOT"))
+			return 1
+		}
 		$$ = &ast.BRIEOption{
 			Tp:        ast.BRIEOptionBackupTimeAgo,
-			UintValue: $3.(uint64) * uint64(unit),
+			UintValue: ago * uint64(unit),
 		}
 	}
 |	"SNAPSHOT" EqOpt stringLit
@@ -7206,10 +7210,14 @@ BRIEOption:
 	}
 |	"RATE_LIMIT" EqOpt LengthNum "MB" '/' "SECOND"
 	{
-		// TODO: check overflow?
+		rate := $3.(uint64)
+		if rate > (^uint64(0))/1048576 {
+			yylex.AppendError(ErrDataOutOfRange.GenWithStackByArgs("BIGINT UNSIGNED", "RATE_LIMIT"))
+			return 1
+		}
 		$$ = &ast.BRIEOption{
 			Tp:        ast.BRIEOptionRateLimit,
-			UintValue: $3.(uint64) * 1048576,
+			UintValue: rate * 1048576,
 		}
 	}
 |	"CSV_HEADER" EqOpt FieldsOrColumns

@@ -19812,10 +19812,14 @@ yynewstate:
 				yylex.AppendError(err)
 				return 1
 			}
-			// TODO: check overflow?
+			ago := yyS[yypt-2].item.(uint64)
+			if ago > (^uint64(0))/uint64(unit) {
+				yylex.AppendError(ErrDataOutOfRange.GenWithStackByArgs("BIGINT UNSIGNED", "SNAPSHOT"))
+				return 1
+			}
 			parser.yyVAL.item = &ast.BRIEOption{
 				Tp:        ast.BRIEOptionBackupTimeAgo,
-				UintValue: yyS[yypt-2].item.(uint64) * uint64(unit),
+				UintValue: ago * uint64(unit),
 			}
 		}
 	case 792:
@@ -19848,10 +19852,14 @@ yynewstate:
 		}
 	case 796:
 		{
-			// TODO: check overflow?
+			rate := yyS[yypt-3].item.(uint64)
+			if rate > (^uint64(0))/1048576 {
+				yylex.AppendError(ErrDataOutOfRange.GenWithStackByArgs("BIGINT UNSIGNED", "RATE_LIMIT"))
+				return 1
+			}
 			parser.yyVAL.item = &ast.BRIEOption{
 				Tp:        ast.BRIEOptionRateLimit,
-				UintValue: yyS[yypt-3].item.(uint64) * 1048576,
+				UintValue: rate * 1048576,
 			}
 		}
 	case 797:
