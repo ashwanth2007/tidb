@@ -6119,6 +6119,35 @@ func TestParserErrMsg(t *testing.T) {
 	RunErrMsgTest(t, funcCallMsgCases)
 }
 
+func TestBRIEOptionUnitOverflow(t *testing.T) {
+	p := parser.New()
+	for _, sql := range []string{
+		"backup database * to 'noop://' snapshot = 213504 day ago",
+		"backup database * to 'noop://' snapshot = 18446744073709552 microsecond ago",
+		"backup database * to 'noop://' rate_limit = 17592186044416 MB/second",
+	} {
+		_, _, err := p.Parse(sql, "", "")
+		require.True(t, parser.ErrDataOutOfRange.Equal(err), "%s: %v", sql, err)
+	}
+
+	for _, c := range []struct {
+		sql  string
+		tp   ast.BRIEOptionType
+		want uint64
+	}{
+		{"backup database * to 'noop://' snapshot = 213503 day ago", ast.BRIEOptionBackupTimeAgo, 213503 * 86400 * 1000000000},
+		{"backup database * to 'noop://' snapshot = 18446744073709551 microsecond ago", ast.BRIEOptionBackupTimeAgo, 18446744073709551000},
+		{"backup database * to 'noop://' rate_limit = 17592186044415 MB/second", ast.BRIEOptionRateLimit, 17592186044415 * 1048576},
+	} {
+		stmt, err := p.ParseOneStmt(c.sql, "", "")
+		require.NoError(t, err, c.sql)
+		opts := stmt.(*ast.BRIEStmt).Options
+		require.Len(t, opts, 1, c.sql)
+		require.Equal(t, c.tp, opts[0].Tp, c.sql)
+		require.Equal(t, c.want, opts[0].UintValue, c.sql)
+	}
+}
+
 type subqueryChecker struct {
 	text string
 	t    *testing.T
